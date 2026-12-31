@@ -1,5 +1,5 @@
 # Compose de producción: no build, sólo imágenes de GHCR.
-# El CI (docker.yml) publica ghcr.io/lucianomocchegiani/{chat-api,mcp,web}:latest en cada push a main.
+# El CI (docker.yml) publica ghcr.io/lucianomocchegiani/portfolio/{chat-api,mcp,web}:latest en cada push a main.
 # Levantar: cp .env.prod.example .env && docker compose -f docker-compose.prod.yml up -d
 name: portfolio-prod
 
@@ -24,7 +24,7 @@ services:
       retries: 10
 
   mcp:
-    image: ghcr.io/lucianomocchegiani/mcp:latest
+    image: ghcr.io/lucianomocchegiani/portfolio/mcp:latest
     container_name: luciano-mcp
     restart: unless-stopped
     env_file:
@@ -45,7 +45,7 @@ services:
       start_period: 15s
 
   chat-api:
-    image: ghcr.io/lucianomocchegiani/chat-api:latest
+    image: ghcr.io/lucianomocchegiani/portfolio/chat-api:latest
     container_name: luciano-chat-api
     restart: unless-stopped
     env_file:
@@ -72,7 +72,7 @@ services:
       start_period: 40s
 
   web:
-    image: ghcr.io/lucianomocchegiani/web:latest
+    image: ghcr.io/lucianomocchegiani/portfolio/web:latest
     container_name: luciano-web
     restart: unless-stopped
     env_file:

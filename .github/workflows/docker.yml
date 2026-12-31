@@ -19,14 +19,11 @@ jobs:
       matrix:
         include:
           - name: mcp
-            context: .
-            dockerfile: ./mcp/Dockerfile
+            context: ./mcp
           - name: chat-api
-            context: .
-            dockerfile: ./chat-api/Dockerfile
+            context: ./chat-api
           - name: web
-            context: .
-            dockerfile: ./web/Dockerfile
+            context: ./web
 
     steps:
       - uses: actions/checkout@v4
@@ -50,7 +47,7 @@ jobs:
       - uses: docker/build-push-action@v6
         with:
           context: ${{ matrix.context }}
-          file: ${{ matrix.dockerfile }}
+          file: ${{ matrix.context }}/Dockerfile
           push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
