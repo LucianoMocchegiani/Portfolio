@@ -1,5 +1,5 @@
 /**
- * Errores de OpenRouter / AI SDK → texto para el staff. Sin secretos ni bodies crudos.
+ * Errores de OpenRouter / AI SDK → texto para el visitante. Sin secretos ni bodies crudos.
  */
 
 function asRecord(value: unknown): Record<string, unknown> | null {
@@ -73,7 +73,7 @@ export function staffFacingLlmError(event: unknown): string {
     blob.includes('quota') ||
     /\bcredits?\b/.test(blob)
   ) {
-    return 'Se acabó el crédito de OpenRouter. Recargá la cuenta o avisá a quien administra el gym.';
+    return 'El asistente no tiene créditos en este momento. Reintentá más tarde.';
   }
   if (
     blob.includes('401') ||
@@ -81,10 +81,10 @@ export function staffFacingLlmError(event: unknown): string {
     blob.includes('unauthorized') ||
     blob.includes('user not found')
   ) {
-    return 'La clave de OpenRouter no es válida. Avisá a quien administra el sistema.';
+    return 'El asistente no está disponible en este momento. Reintentá más tarde.';
   }
   if (blob.includes('429') || blob.includes('rate limit') || blob.includes('too many requests')) {
-    return 'OpenRouter está saturado. Esperá un momento y reintentá.';
+    return 'El asistente está recibiendo muchas consultas. Esperá un momento y reintentá.';
   }
   if (
     blob.includes('context length') ||
@@ -92,10 +92,10 @@ export function staffFacingLlmError(event: unknown): string {
     blob.includes('context window') ||
     blob.includes('too many tokens')
   ) {
-    return 'Este chat es muy largo para el modelo. Empezá uno nuevo.';
+    return 'La conversación es muy larga para el asistente. Empezá un chat nuevo.';
   }
   if (blob.includes('timeout') || blob.includes('timed out') || blob.includes('etimedout')) {
-    return 'OpenRouter tardó demasiado. Reintentá.';
+    return 'El asistente tardó demasiado en responder. Reintentá.';
   }
-  return 'El proveedor de IA no está disponible. Reintentá en un momento.';
+  return 'El asistente no está disponible. Reintentá en un momento.';
 }
