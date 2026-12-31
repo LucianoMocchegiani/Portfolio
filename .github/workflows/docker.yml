@@ -53,3 +53,6 @@ jobs:
           labels: ${{ steps.meta.outputs.labels }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
+          build-args: |
+            NEXT_PUBLIC_CHAT_API_URL=https://chat.lucianomocchegiani.xyz
+            NEXT_PUBLIC_SITE_URL=https://lucianomocchegiani.xyz
