@@ -7,7 +7,7 @@ services:
     image: postgres:16-alpine
     restart: unless-stopped
     environment:
-      POSTGRES_USER: ${POSTGRES_USER:?Definí POSTGRES_USER en docker-compose.vps.env}
+      POSTGRES_USER: ${POSTGRES_USER:-portfolio}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Definí POSTGRES_PASSWORD en docker-compose.vps.env}
       POSTGRES_DB: chat
     volumes:
@@ -15,7 +15,7 @@ services:
     # Sin ports: el host ya expone 5434 para Kuatia/Faciliter; si querés psql
     # desde el host, exponelo acá (ej. "127.0.0.1:5435:5432").
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d chat"]
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d chat"]
       interval: 5s
       timeout: 5s
       retries: 10
@@ -29,7 +29,7 @@ services:
       postgres:
         condition: service_healthy
     environment:
-      DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/chat?schema=public
+      DATABASE_URL: postgresql://${POSTGRES_USER:-portfolio}:${POSTGRES_PASSWORD}@postgres:5432/chat?schema=public
 
   mcp:
     image: ghcr.io/lucianomocchegiani/portfolio/mcp:${MCP_VERSION:-latest}
@@ -57,7 +57,7 @@ services:
     environment:
       NODE_ENV: production
       PORT: ${CHAT_API_PORT:-3020}
-      DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/chat?schema=public
+      DATABASE_URL: postgresql://${POSTGRES_USER:-portfolio}:${POSTGRES_PASSWORD}@postgres:5432/chat?schema=public
       CHAT_MCP_URL: http://mcp:${MCP_PORT:-3021}
       AUTH_INTROSPECT_URL: ${AUTH_INTROSPECT_URL:?Definí AUTH_INTROSPECT_URL en docker-compose.vps.env}
       AUTH_REQUIRED_PROFILE: ${AUTH_REQUIRED_PROFILE:?Definí AUTH_REQUIRED_PROFILE en docker-compose.vps.env}
@@ -80,6 +80,13 @@ services:
       timeout: 5s
       retries: 10
       start_period: 40s
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.portfolio-chat.rule=Host(`chat.lucianomocchegiani.xyz`)
+      - traefik.http.routers.portfolio-chat.entrypoints=websecure
+      - traefik.http.routers.portfolio-chat.tls=true
+      - traefik.http.routers.portfolio-chat.tls.certresolver=letsencrypt-dns
+      - traefik.http.services.portfolio-chat.loadbalancer.server.port=${CHAT_API_PORT:-3020}
 
   web:
     image: ghcr.io/lucianomocchegiani/portfolio/web:${WEB_VERSION:-latest}
