@@ -14,4 +14,104 @@ services:
       - postgres_data:/var/lib/postgresql/data
     # Sin ports: el host ya expone 5434 para Kuatia/Faciliter; si querés psql
     # desde el host, exponelo acá (ej. "127.0.0.1:5435:5432").
-    healthchecks: {}
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d chat"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  migrate:
+    image: ghcr.io/lucianomocchegiani/portfolio/chat-api:${CHAT_API_VERSION:-latest}
+    working_dir: /app
+    command: ["npx", "prisma", "migrate", "deploy"]
+    restart: "no"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/chat?schema=public
+
+  mcp:
+    image: ghcr.io/lucianomocchegiani/portfolio/mcp:${MCP_VERSION:-latest}
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      PORT: ${MCP_PORT:-3021}
+    ports:
+      - "3021:${MCP_PORT:-3021}"
+    healthcheck:
+      test: ["CMD-SHELL", "node -e \"fetch('http://127.0.0.1:${MCP_PORT:-3021}/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))\""]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 15s
+
+  chat-api:
+    image: ghcr.io/lucianomocchegiani/portfolio/chat-api:${CHAT_API_VERSION:-latest}
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      mcp:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      PORT: ${CHAT_API_PORT:-3020}
+      DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/chat?schema=public
+      CHAT_MCP_URL: http://mcp:${MCP_PORT:-3021}
+      AUTH_INTROSPECT_URL: ${AUTH_INTROSPECT_URL:?Definí AUTH_INTROSPECT_URL en docker-compose.vps.env}
+      AUTH_REQUIRED_PROFILE: ${AUTH_REQUIRED_PROFILE:?Definí AUTH_REQUIRED_PROFILE en docker-compose.vps.env}
+      OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:?Definí OPENROUTER_API_KEY en docker-compose.vps.env}
+      OPENROUTER_MODEL: ${OPENROUTER_MODEL:-openai/gpt-4.1-mini}
+      CORS_ORIGIN: ${CORS_ORIGIN:-https://lucianomocchegiani.xyz}
+      CORS_APP_DOMAIN: ${CORS_APP_DOMAIN:-}
+      CHAT_SYSTEM_PROMPT: ${CHAT_SYSTEM_PROMPT:-}
+      CHAT_PUBLIC_SYSTEM_PROMPT: ${CHAT_PUBLIC_SYSTEM_PROMPT:-}
+      CHAT_PUBLIC_ENABLED: ${CHAT_PUBLIC_ENABLED:-true}
+      CHAT_PUBLIC_SESSION_SECRET: ${CHAT_PUBLIC_SESSION_SECRET:-}
+      CHAT_PUBLIC_MAX_TURNS_PER_HOUR: ${CHAT_PUBLIC_MAX_TURNS_PER_HOUR:-24}
+      CHAT_CONTEXT_TOKENS: ${CHAT_CONTEXT_TOKENS:-10000}
+      CHAT_MAX_TOOL_STEPS: ${CHAT_MAX_TOOL_STEPS:-8}
+    ports:
+      - "3020:${CHAT_API_PORT:-3020}"
+    healthcheck:
+      test: ["CMD-SHELL", "node -e \"fetch('http://127.0.0.1:${CHAT_API_PORT:-3020}/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))\""]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 40s
+
+  web:
+    image: ghcr.io/lucianomocchegiani/portfolio/web:${WEB_VERSION:-latest}
+    restart: unless-stopped
+    depends_on:
+      chat-api:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+    ports:
+      - "3004:3000"
+    healthcheck:
+      test: ["CMD-SHELL", "node -e \"fetch('http://127.0.0.1:3000/').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))\""]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.portfolio-web.rule=Host(`lucianomocchegiani.xyz`)
+      - traefik.http.routers.portfolio-web.entrypoints=websecure
+      - traefik.http.routers.portfolio-web.tls=true
+      - traefik.http.routers.portfolio-web.tls.certresolver=letsencrypt-dns
+      - traefik.http.services.portfolio-web.loadbalancer.server.port=3000
+      # www -> dominio raíz
+      - traefik.http.routers.portfolio-www.rule=Host(`www.lucianomocchegiani.xyz`)
+      - traefik.http.routers.portfolio-www.entrypoints=websecure
+      - traefik.http.routers.portfolio-www.tls=true
+      - traefik.http.routers.portfolio-www.tls.certresolver=letsencrypt-dns
+      - traefik.http.routers.portfolio-www.middlewares=portfolio-www-redirect
+      - traefik.http.middlewares.portfolio-www-redirect.redirectregex.regex=^https://www\\.lucianomocchegiani\\.xyz/(.*)
+      - traefik.http.middlewares.portfolio-www-redirect.redirectregex.replacement=https://lucianomocchegiani.xyz/$${1}
+
+volumes:
+  postgres_data:
