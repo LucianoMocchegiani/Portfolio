@@ -73,7 +73,7 @@ export function staffFacingLlmError(event: unknown): string {
     blob.includes('quota') ||
     /\bcredits?\b/.test(blob)
   ) {
-    return 'El asistente no está disponible en este momento. Reintentá más tarde.';
+    return 'El asistente no tiene créditos en este momento. Reintentá más tarde.';
   }
   if (
     blob.includes('401') ||
