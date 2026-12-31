@@ -45,6 +45,13 @@ services:
       timeout: 5s
       retries: 10
       start_period: 15s
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.portfolio-mcp.rule=Host(`mcp.lucianomocchegiani.xyz`)
+      - traefik.http.routers.portfolio-mcp.entrypoints=websecure
+      - traefik.http.routers.portfolio-mcp.tls=true
+      - traefik.http.routers.portfolio-mcp.tls.certresolver=letsencrypt-dns
+      - traefik.http.services.portfolio-mcp.loadbalancer.server.port=${MCP_PORT:-3021}
 
   chat-api:
     image: ghcr.io/lucianomocchegiani/portfolio/chat-api:${CHAT_API_VERSION:-latest}
@@ -58,7 +65,7 @@ services:
       NODE_ENV: production
       PORT: ${CHAT_API_PORT:-3020}
       DATABASE_URL: postgresql://${POSTGRES_USER:-portfolio}:${POSTGRES_PASSWORD}@postgres:5432/chat?schema=public
-      CHAT_MCP_URL: http://mcp:${MCP_PORT:-3021}
+      CHAT_MCP_URL: http://mcp:${MCP_PORT:-3021}/mcp
       AUTH_INTROSPECT_URL: ${AUTH_INTROSPECT_URL:?Definí AUTH_INTROSPECT_URL en docker-compose.vps.env}
       AUTH_REQUIRED_PROFILE: ${AUTH_REQUIRED_PROFILE:?Definí AUTH_REQUIRED_PROFILE en docker-compose.vps.env}
       OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:?Definí OPENROUTER_API_KEY en docker-compose.vps.env}
@@ -80,13 +87,6 @@ services:
       timeout: 5s
       retries: 10
       start_period: 40s
-    labels:
-      - traefik.enable=true
-      - traefik.http.routers.portfolio-chat.rule=Host(`chat.lucianomocchegiani.xyz`)
-      - traefik.http.routers.portfolio-chat.entrypoints=websecure
-      - traefik.http.routers.portfolio-chat.tls=true
-      - traefik.http.routers.portfolio-chat.tls.certresolver=letsencrypt-dns
-      - traefik.http.services.portfolio-chat.loadbalancer.server.port=${CHAT_API_PORT:-3020}
 
   web:
     image: ghcr.io/lucianomocchegiani/portfolio/web:${WEB_VERSION:-latest}
