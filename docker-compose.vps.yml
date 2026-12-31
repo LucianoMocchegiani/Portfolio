@@ -45,6 +45,13 @@ services:
       timeout: 5s
       retries: 10
       start_period: 15s
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.portfolio-mcp.rule=Host(`mcp.lucianomocchegiani.xyz`)
+      - traefik.http.routers.portfolio-mcp.entrypoints=websecure
+      - traefik.http.routers.portfolio-mcp.tls=true
+      - traefik.http.routers.portfolio-mcp.tls.certresolver=letsencrypt-dns
+      - traefik.http.services.portfolio-mcp.loadbalancer.server.port=${MCP_PORT:-3021}
 
   chat-api:
     image: ghcr.io/lucianomocchegiani/portfolio/chat-api:${CHAT_API_VERSION:-latest}
